@@ -184,6 +184,12 @@ nav button.on{color:var(--ac)}
       <input type="file" id="bkFile" accept=".json,application/json" style="display:none">
       <button class="dan mt" id="resetAll">Borrar todo</button>
     </div>
+    <div class="card">
+      <h2>Diagnóstico</h2>
+      <p class="mut small">Si no llegan noticias, pulsa aquí y mándale una captura del resultado a quien te hizo la app.</p>
+      <button id="diag">Comprobar conexión</button>
+      <div id="diagRes" class="small" style="margin-top:10px;line-height:1.7"></div>
+    </div>
     <div class="card"><h2>Versión</h2><p class="mut small">Versión <b id="verTxt"></b>.</p><button id="forzarAct">Buscar actualización</button></div>
   </section>
 </main>
@@ -208,7 +214,7 @@ nav button.on{color:var(--ac)}
 <div id="toast"></div>
 
 <script>
-const APP_VER='1 · 7 dic 2026';
+const APP_VER='2 · 7 dic 2026';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
@@ -260,13 +266,29 @@ const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)}
 
 /* ---------- Descarga a través de intermediarios (el navegador no deja leer otras webs directamente) ---------- */
-const PROX=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)];
-let proxBueno=+(localStorage.getItem('noticias_prox')||0);
-async function traer(u,ms=10000){
-  const orden=[proxBueno,...PROX.keys()].filter((v,i,a)=>a.indexOf(v)===i);
-  for(const i of orden){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);const r=await fetch(PROX[i](u),{signal:c.signal});clearTimeout(t);
-    if(r.ok){const tx=await r.text();if(tx&&tx.length>40){if(i!==proxBueno){proxBueno=i;localStorage.setItem('noticias_prox',i)}return tx}}}catch(e){}}
-  return null}
+// Se prueban todos a la vez y se queda la primera respuesta buena
+const PROX=[
+  ['allorigins',u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)],
+  ['allorigins-json',u=>'https://api.allorigins.win/get?url='+encodeURIComponent(u),async r=>(await r.json()).contents],
+  ['codetabs',u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)],
+  ['corsproxy',u=>'https://corsproxy.io/?url='+encodeURIComponent(u)],
+  ['cors.lol',u=>'https://api.cors.lol/?url='+encodeURIComponent(u)],
+];
+async function viaProxy(i,u,ms,señal){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);if(señal)señal.addEventListener('abort',()=>c.abort());
+  try{const [,mk,ext]=PROX[i];const r=await fetch(mk(u),{signal:c.signal});if(!r.ok)throw 0;const tx=ext?await ext(r):await r.text();if(!tx||tx.length<40)throw 0;return tx}finally{clearTimeout(t)}}
+async function traer(u,ms=12000){
+  const corta=new AbortController();
+  try{const tx=await Promise.any(PROX.map((_,i)=>viaProxy(i,u,ms,corta.signal)));corta.abort();return tx}catch(e){return null}}
+// Último recurso para RSS: un servicio que lo convierte a JSON
+async function viaRss2json(url){
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+    const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url),{signal:c.signal});clearTimeout(t);
+    const j=await r.json();if(j.status!=='ok'||!j.items||!j.items.length)return null;return j}catch(e){return null}}
+function desdeJson(j,fuente){
+  return{titulo:(j.feed&&j.feed.title)||'',items:j.items.filter(x=>x.title&&/^https?:/.test(x.link||'')).map(x=>{
+    const f=Date.parse((x.pubDate||'').replace(' ','T')+'Z')||Date.now(),img=x.thumbnail||(x.enclosure&&/image/.test(x.enclosure.type||'')&&x.enclosure.link)||primeraImg(x.description)||primeraImg(x.content)||'';
+    return{id:hash(x.link),f:fuente.id,ti:limpiar(x.title),l:x.link,t:Math.min(f,Date.now()),img:/^https?:/.test(img)?img.replace(/^http:/,'https:'):'',ex:limpiar(x.description||x.content).slice(0,300)}})}}
 
 /* ---------- Leer RSS / Atom ---------- */
 const NS_MEDIA='http://search.yahoo.com/mrss/';
@@ -311,6 +333,7 @@ async function descubrir(web){
 async function probarFeed(url,web){
   let x=url?await traer(url):null,p=x&&parseFeed(x,{id:'t'});
   if(p)return{url,titulo:p.titulo};
+  if(url&&/rss|feed|xml|atom/i.test(url)){const j=await viaRss2json(url);if(j)return{url,titulo:(j.feed&&j.feed.title)||''}}
   const d=await descubrir(web||url);if(!d)return null;
   x=await traer(d);p=x&&parseFeed(x,{id:'t'});return p?{url:d,titulo:p.titulo}:null}
 
@@ -324,7 +347,8 @@ async function actualizar(manual){
   const pinta=()=>$('estado').textContent='Actualizando… '+hechas+' de '+fs.length;pinta();
   const cola=[...fs];
   async function trabajador(){while(cola.length){const f=cola.shift();
-    try{let x=await traer(f.url),p=x&&parseFeed(x,f);
+    try{let x=f.url?await traer(f.url):null,p=x&&parseFeed(x,f);
+      if(!p&&f.url){const j=await viaRss2json(f.url);if(j)p=desdeJson(j,f)}
       if(!p&&f.web){const d=await descubrir(f.web);if(d&&d!==f.url){x=await traer(d);p=x&&parseFeed(x,f);if(p)f.url=d}}
       if(p){for(const a of p.items)if(!ARTS[a.id]){ARTS[a.id]=a;nuevas++}else{ARTS[a.id].img=ARTS[a.id].img||a.img}f.err=0;f.ok=Date.now()}else{f.err=(f.err||0)+1;fallos.push(f.nombre)}}
     catch(e){f.err=(f.err||0)+1;fallos.push(f.nombre)}
@@ -478,6 +502,14 @@ $('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
     S.fuentes=d.fuentes;S.guard=d.guard||{};S.cfg=Object.assign(S.cfg,d.cfg||{});save();renderAll();toast('Copia restaurada');actualizar(false)}
   catch(err){toast('Ese archivo no es una copia de Noticias',1)}};
 $('resetAll').onclick=()=>{if(!confirm('¿Borrar fuentes, guardados y noticias de este móvil?'))return;localStorage.removeItem(KEY);localStorage.removeItem(KEYA);location.reload()};
+$('diag').onclick=async()=>{
+  const u='https://www.eldiario.es/rss/',res=$('diagRes');res.innerHTML='Probando…';
+  const lin=[];const pinta=()=>res.innerHTML=lin.join('<br>');
+  await Promise.all(PROX.map(async([n],i)=>{const t0=Date.now();let ok=false,info='';
+    try{const tx=await viaProxy(i,u,12000);const p=parseFeed(tx,{id:'t'});ok=!!p;info=p?p.items.length+' noticias':'respuesta rara: '+esc(tx.slice(0,60))}catch(e){info=e&&e.name==='AbortError'?'no contesta':'falla'}
+    lin.push((ok?'✅ ':'❌ ')+n+' · '+info+' · '+(Date.now()-t0)+' ms');pinta()}));
+  const t0=Date.now(),j=await viaRss2json(u);lin.push((j?'✅ ':'❌ ')+'rss2json · '+(j?j.items.length+' noticias':'falla')+' · '+(Date.now()-t0)+' ms');
+  lin.push('<span class="mut">Fuentes: '+S.fuentes.length+' · con error: '+S.fuentes.filter(f=>f.err).map(f=>esc(f.nombre)).join(', ')+'</span>');pinta()};
 $('forzarAct').onclick=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)if(r.scope.includes('/Noticias'))await r.unregister();
   const ks=await caches.keys();for(const k of ks)if(k.startsWith('noticias-v'))await caches.delete(k)}catch(e){}location.reload()};
 
