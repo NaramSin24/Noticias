@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Noticias">
+<meta name="theme-color" content="#f7f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14110f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<title>Noticias</title>
+<style>
+:root{
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  --bg:#f7f3ee;--card:#ffffff;--card2:#efe8df;--line:#e2d9ce;--tx:#211b17;--mut:#7a6d63;
+  --ac:#b4442f;--ok:#2e7d32;--bad:#c0392b
+}
+@media (prefers-color-scheme: dark){:root{--bg:#14110f;--card:#1e1916;--card2:#28211d;--line:#352c26;--tx:#efe7df;--mut:#a3958a;--ac:#e0745c;--ok:#5cbf69;--bad:#e5735f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx)}
+body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Arial,sans-serif;padding-bottom:calc(78px + var(--sab))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + var(--sat)) 16px 8px}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:24px;margin:0;letter-spacing:-.01em;font-family:Georgia,"Times New Roman",serif}
+h2{font-size:17px;margin:0}
+h3{font-size:12px;margin:0;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+main{max-width:720px;margin:0 auto;padding:4px 14px 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card+.card,.mt{margin-top:14px}
+.mut{color:var(--mut)}.small{font-size:12px}
+button{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+button:active{transform:scale(.98)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.dan{color:var(--bad)}
+button.sm{padding:6px 10px;font-size:13px}
+button.ico{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border:none;background:none;color:var(--tx);flex:none}
+button.ico svg{width:23px;height:23px}
+input,select{width:100%;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;font-size:16px}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:12px 0 4px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.fit{flex:0 0 auto}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border-radius:99px;padding:6px 12px;font-size:13px;background:var(--card);border:1px solid var(--line);color:var(--tx);font-weight:600}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.chip i{font-style:normal;opacity:.75;font-weight:500;margin-left:4px}
+#estado{font-size:12px;color:var(--mut);min-height:16px;margin-top:2px}
+
+/* Lista de artículos */
+.art{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.art:last-child{border-bottom:0}
+.art .tx{flex:1;min-width:0}
+.art .fu{font-size:12px;color:var(--ac);font-weight:700;display:flex;gap:6px;align-items:center}
+.art .fu span{color:var(--mut);font-weight:500}
+.art .ti{font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.25;margin:3px 0 4px;font-weight:700}
+.art .ex{font-size:13px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.art img{width:92px;height:92px;object-fit:cover;border-radius:10px;flex:none;background:var(--card2)}
+.art.leido .ti,.art.leido .ex{opacity:.5}
+.art .gd{color:var(--ac)}
+.vacio{text-align:center;padding:30px 10px;color:var(--mut)}
+.mas{width:100%;margin-top:10px}
+
+/* Fuentes */
+.fu-it{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.fu-it:last-child{border-bottom:0}
+.fu-it .tx{flex:1;min-width:0}
+.fu-it .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fu-it .tx span{font-size:12px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw{position:relative;width:46px;height:28px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.2s}
+.sw span:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+span{background:var(--ac)}
+.sw input:checked+span:before{transform:translateX(18px)}
+.cat-h{margin:16px 0 4px}
+.cat-h:first-child{margin-top:0}
+.ck{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;margin:0;font-size:15px;color:var(--tx);font-weight:400}
+#vFue.on{display:flex;flex-direction:column;gap:14px}
+#vFue .card{margin:0}
+.ck:last-child{border-bottom:0}
+.ck input{width:22px;height:22px;flex:none;accent-color:var(--ac)}
+.ck b{display:block}
+.ck span{font-size:12px;color:var(--mut)}
+.err{color:var(--bad)}
+
+/* Lector */
+.modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.on{display:flex}
+.sheet{background:var(--bg);border-radius:18px 18px 0 0;width:100%;max-width:720px;max-height:94vh;overflow:auto;padding:14px 16px calc(18px + var(--sab))}
+.shead{display:flex;align-items:center;gap:8px;margin-bottom:6px;position:sticky;top:-14px;background:var(--bg);padding:6px 0;z-index:2}
+.shead .sp{flex:1}
+#rd h1{font-size:25px;line-height:1.2;margin:4px 0 8px}
+#rd .meta{font-size:13px;color:var(--mut)}
+#rd .meta b{color:var(--ac)}
+#rd img{max-width:100%;height:auto;border-radius:12px;margin:12px 0;display:block}
+#rdBody{font-family:Georgia,"Times New Roman",serif;font-size:18px;line-height:1.6}
+#rdBody p{margin:0 0 14px}
+#rdBody h2,#rdBody h3{font-family:-apple-system,system-ui,sans-serif;text-transform:none;letter-spacing:0;color:var(--tx);font-size:19px;margin:20px 0 8px}
+#rdBody a{color:var(--ac)}
+#rdBody blockquote{margin:0 0 14px;padding-left:12px;border-left:3px solid var(--line);color:var(--mut)}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+
+/* Navegación */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + var(--sab))}
+nav button{flex:1;background:transparent;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 2px}
+nav button svg{width:23px;height:23px}
+nav button.on{color:var(--ac)}
+.view{display:none}.view.on{display:block}
+#toast{position:fixed;left:50%;bottom:calc(90px + var(--sab));transform:translateX(-50%);background:#3a2e27;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;display:none;max-width:90vw;text-align:center}
+#toast.err{background:#9b2c2c}
+#buscar{display:none;margin-top:8px}
+#buscar.on{display:block}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1 id="tit">Noticias</h1>
+    <div class="row" style="gap:0;flex:none">
+      <button class="ico" id="bBus" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg></button>
+      <button class="ico" id="bAct" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
+    </div>
+  </div>
+  <input id="buscar" type="search" placeholder="Buscar en titulares…" autocomplete="off">
+  <div id="estado"></div>
+</header>
+
+<main>
+  <!-- NOTICIAS -->
+  <section id="vNot" class="view on">
+    <div class="chips" id="cats"></div>
+    <div class="row mt" style="margin-top:6px">
+      <div class="mut small" id="cuenta"></div>
+      <button class="sm fit" id="todoLeido">Marcar todo leído</button>
+    </div>
+    <div class="card mt" style="padding:0 14px"><div id="lista"></div></div>
+    <button class="mas" id="mas" style="display:none">Ver más</button>
+  </section>
+
+  <!-- GUARDADOS -->
+  <section id="vGua" class="view">
+    <div class="card" style="padding:0 14px"><div id="gLista"></div></div>
+  </section>
+
+  <!-- FUENTES -->
+  <section id="vFue" class="view">
+    <div class="card" id="misFuentes"></div>
+    <div class="card">
+      <h2>Añadir una fuente</h2>
+      <p class="mut small" style="margin:6px 0 0">Pega la dirección de un periódico, blog o canal (por ejemplo <i>zendalibros.com</i>). La app busca su RSS sola.</p>
+      <label for="nUrl">Dirección web o del RSS</label>
+      <input id="nUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://…">
+      <div class="row">
+        <div><label for="nCat">Categoría</label><input id="nCat" list="catList" placeholder="Ej.: Valencia"></div>
+      </div>
+      <datalist id="catList"></datalist>
+      <button class="pri mt" id="nAdd" style="width:100%">Añadir</button>
+    </div>
+    <div class="card" id="catCard">
+      <h2>Catálogo</h2>
+      <p class="mut small" style="margin:6px 0 10px">Marca las que quieras seguir. Luego podrás añadir cualquier otra web más abajo.</p>
+      <div id="catalogo"></div>
+      <button class="pri mt" id="catAdd" style="width:100%;position:sticky;bottom:calc(84px + var(--sab));box-shadow:0 4px 14px #0003">Añadir las marcadas</button>
+    </div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section id="vAju" class="view">
+    <div class="card">
+      <h2>Lectura</h2>
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);font-weight:500"><input type="checkbox" id="soloNo" style="width:auto"> Ocultar las noticias ya leídas</label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tx);font-weight:500"><input type="checkbox" id="sinImg" style="width:auto"> Lista sin fotos (más compacta)</label>
+      <label for="dias">Guardar noticias de los últimos</label>
+      <select id="dias"><option value="2">2 días</option><option value="3">3 días</option><option value="7">7 días</option><option value="14">14 días</option></select>
+      <p class="mut small" style="margin:8px 0 0">Lo que guardes en ★ Guardados no se borra nunca.</p>
+    </div>
+    <div class="card">
+      <h2>Copia de seguridad</h2>
+      <p class="mut small">Tus fuentes y tus guardados están solo en este móvil.</p>
+      <div class="row"><button id="bkExport">Guardar copia</button><button id="bkImport">Restaurar copia</button></div>
+      <input type="file" id="bkFile" accept=".json,application/json" style="display:none">
+      <button class="dan mt" id="resetAll">Borrar todo</button>
+    </div>
+    <div class="card"><h2>Versión</h2><p class="mut small">Versión <b id="verTxt"></b>.</p><button id="forzarAct">Buscar actualización</button></div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="vNot" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h4M7 16h4M14 12h3v4h-3z"/></svg>Noticias</button>
+  <button data-v="vGua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Guardados</button>
+  <button data-v="vFue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.6" fill="currentColor"/></svg>Fuentes</button>
+  <button data-v="vAju"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
+</nav>
+
+<!-- Lector -->
+<div class="modal" id="rdModal"><div class="sheet" id="rdSheet">
+  <div class="shead">
+    <button class="sm" id="rdClose">Cerrar</button><span class="sp"></span>
+    <button class="ico" id="rdGuard" aria-label="Guardar"></button>
+    <button class="ico" id="rdShare" aria-label="Compartir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+  </div>
+  <div id="rd"></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+const APP_VER='1 · 7 dic 2026';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
+
+/* ---------- Catálogo de fuentes (si el RSS cambia, se busca en la web) ---------- */
+const CATALOGO=[
+  ['Generales','El País · Portada','https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada','https://elpais.com'],
+  ['Generales','El País · Última hora','https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/ultimas-noticias/portada','https://elpais.com'],
+  ['Generales','El Mundo','https://e00-elmundo.uecdn.es/elmundo/rss/portada.xml','https://www.elmundo.es'],
+  ['Generales','elDiario.es','https://www.eldiario.es/rss/','https://www.eldiario.es'],
+  ['Generales','El Español','https://www.elespanol.com/rss/','https://www.elespanol.com'],
+  ['Generales','El Confidencial','https://rss.elconfidencial.com/espana/','https://www.elconfidencial.com'],
+  ['Generales','RTVE Noticias','https://api2.rtve.es/rss/temas_noticias.xml','https://www.rtve.es/noticias/'],
+  ['Valencia','Las Provincias','https://www.lasprovincias.es/rss/2.0/portada','https://www.lasprovincias.es'],
+  ['Valencia','Levante-EMV','https://www.levante-emv.com/rss/','https://www.levante-emv.com'],
+  ['Valencia','Valencia Plaza','https://valenciaplaza.com/rss','https://valenciaplaza.com'],
+  ['Valencia','À Punt','','https://www.apuntmedia.es'],
+  ['Economía','Expansión','https://e00-expansion.uecdn.es/rss/portada.xml','https://www.expansion.com'],
+  ['Economía','Cinco Días','https://feeds.elpais.com/mrss-s/pages/ep/site/cincodias.elpais.com/portada','https://cincodias.elpais.com'],
+  ['Economía','El País · Economía','https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/economia/portada','https://elpais.com/economia/'],
+  ['Economía','El Economista','','https://www.eleconomista.es'],
+  ['Libros y cultura','Babelia (El País)','https://feeds.elpais.com/mrss-s/list/ep/site/elpais.com/section/babelia','https://elpais.com/babelia/'],
+  ['Libros y cultura','El País · Cultura','https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/cultura/portada','https://elpais.com/cultura/'],
+  ['Libros y cultura','Zenda','https://www.zendalibros.com/feed/','https://www.zendalibros.com'],
+  ['Libros y cultura','Jot Down','https://www.jotdown.es/feed/','https://www.jotdown.es'],
+  ['Libros y cultura','Letras Libres','','https://letraslibres.com'],
+  ['Tecnología','Xataka','https://www.xataka.com/index.xml','https://www.xataka.com'],
+  ['Tecnología','El País · Tecnología','https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/tecnologia/portada','https://elpais.com/tecnologia/'],
+  ['Tecnología','Applesfera','https://www.applesfera.com/index.xml','https://www.applesfera.com'],
+  ['Deportes','Marca','https://e00-marca.uecdn.es/rss/portada.xml','https://www.marca.com'],
+  ['Deportes','AS','https://feeds.as.com/mrss-s/pages/as/site/as.com/portada','https://as.com'],
+  ['Deportes','Superdeporte','','https://www.superdeporte.es'],
+];
+
+/* ---------- Datos ---------- */
+const KEY='noticias_v1',KEYA='noticias_arts_v1';
+let S={fuentes:[],leidos:{},guard:{},cfg:{soloNo:false,sinImg:false,dias:3},ult:0};
+let ARTS={};
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j)S=Object.assign(S,j,{cfg:Object.assign(S.cfg,j.cfg||{})})}catch(e){}
+  try{ARTS=JSON.parse(localStorage.getItem(KEYA)||'{}')||{}}catch(e){ARTS={}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('No se pudo guardar',1)}}
+function saveArts(){
+  const lim=Date.now()-S.cfg.dias*864e5;
+  let a=Object.values(ARTS).filter(x=>x.t>=lim).sort((p,q)=>q.t-p.t).slice(0,600);
+  ARTS={};a.forEach(x=>ARTS[x.id]=x);
+  const vivos=new Set(a.map(x=>x.id));for(const k of Object.keys(S.leidos))if(!vivos.has(k)&&!S.guard[k])delete S.leidos[k];
+  try{localStorage.setItem(KEYA,JSON.stringify(ARTS))}catch(e){ARTS={};localStorage.removeItem(KEYA)}save()}
+const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)}
+
+/* ---------- Descarga a través de intermediarios (el navegador no deja leer otras webs directamente) ---------- */
+const PROX=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)];
+let proxBueno=+(localStorage.getItem('noticias_prox')||0);
+async function traer(u,ms=10000){
+  const orden=[proxBueno,...PROX.keys()].filter((v,i,a)=>a.indexOf(v)===i);
+  for(const i of orden){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);const r=await fetch(PROX[i](u),{signal:c.signal});clearTimeout(t);
+    if(r.ok){const tx=await r.text();if(tx&&tx.length>40){if(i!==proxBueno){proxBueno=i;localStorage.setItem('noticias_prox',i)}return tx}}}catch(e){}}
+  return null}
+
+/* ---------- Leer RSS / Atom ---------- */
+const NS_MEDIA='http://search.yahoo.com/mrss/';
+const txt=(el,sel)=>{const n=el.getElementsByTagName(sel)[0];return n?n.textContent.trim():''};
+function limpiar(html){if(!html)return'';const d=new DOMParser().parseFromString(html,'text/html');return(d.body.textContent||'').replace(/\s+/g,' ').trim()}
+function primeraImg(html){const m=/<img[^>]+src=["']([^"']+)["']/i.exec(html||'');return m?m[1]:''}
+function parseFeed(xml,fuente){
+  const doc=new DOMParser().parseFromString(xml,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length)return null;
+  const items=[...doc.getElementsByTagName('item')],entries=[...doc.getElementsByTagName('entry')];
+  if(!items.length&&!entries.length)return null;
+  const titulo=txt(doc.documentElement,'title');
+  const out=[];
+  for(const it of items.length?items:entries){
+    const t=txt(it,'title');let l='';
+    if(items.length){l=txt(it,'link')||txt(it,'guid')}else{const ls=[...it.getElementsByTagName('link')];const a=ls.find(x=>(x.getAttribute('rel')||'alternate')==='alternate')||ls[0];l=a?a.getAttribute('href'):''}
+    if(!t||!/^https?:/.test(l))continue;
+    const desc=txt(it,'description')||txt(it,'summary')||'',cont=(it.getElementsByTagNameNS('http://purl.org/rss/1.0/modules/content/','encoded')[0]||{}).textContent||txt(it,'content')||'';
+    const fecha=Date.parse(txt(it,'pubDate')||txt(it,'published')||txt(it,'updated')||txt(it,'dc:date')||'')||Date.now();
+    let img='';
+    const mc=[...it.getElementsByTagNameNS(NS_MEDIA,'content'),...it.getElementsByTagNameNS(NS_MEDIA,'thumbnail')].find(x=>x.getAttribute('url')&&!/video|audio/.test(x.getAttribute('type')||x.getAttribute('medium')||''));
+    if(mc)img=mc.getAttribute('url');
+    if(!img){const en=[...it.getElementsByTagName('enclosure')].find(x=>/image/.test(x.getAttribute('type')||'')||/\.(jpe?g|png|webp)/i.test(x.getAttribute('url')||''));if(en)img=en.getAttribute('url')}
+    if(!img)img=primeraImg(desc)||primeraImg(cont);
+    const ex=limpiar(desc||cont).slice(0,300);
+    out.push({id:hash(l),f:fuente.id,ti:limpiar(t),l,t:Math.min(fecha,Date.now()),img:img&&/^https?:/.test(img)?img.replace(/^http:/,'https:'):'',ex});
+  }
+  return{titulo,items:out};
+}
+// Busca el RSS de una web
+async function descubrir(web){
+  if(!/^https?:/.test(web))web='https://'+web;
+  const html=await traer(web);
+  if(html){
+    const d=new DOMParser().parseFromString(html,'text/html');
+    const ls=[...d.querySelectorAll('link[rel~="alternate"]')].filter(x=>/rss|atom|xml/i.test(x.getAttribute('type')||''));
+    for(const x of ls){try{return new URL(x.getAttribute('href'),web).href}catch(e){}}
+  }
+  for(const p of ['/feed/','/rss','/rss/','/feed','/rss.xml','/index.xml','/atom.xml']){
+    const u=new URL(p,web).href,x=await traer(u,7000);if(x&&parseFeed(x,{id:'t'}))return u}
+  return null}
+async function probarFeed(url,web){
+  let x=url?await traer(url):null,p=x&&parseFeed(x,{id:'t'});
+  if(p)return{url,titulo:p.titulo};
+  const d=await descubrir(web||url);if(!d)return null;
+  x=await traer(d);p=x&&parseFeed(x,{id:'t'});return p?{url:d,titulo:p.titulo}:null}
+
+/* ---------- Actualizar ---------- */
+let actualizando=false;
+async function actualizar(manual){
+  const fs=S.fuentes.filter(f=>f.on);
+  if(!fs.length){if(manual)toast('Añade alguna fuente primero',1);return}
+  if(actualizando)return;actualizando=true;$('bAct').style.opacity=.4;
+  let hechas=0,nuevas=0,fallos=[];
+  const pinta=()=>$('estado').textContent='Actualizando… '+hechas+' de '+fs.length;pinta();
+  const cola=[...fs];
+  async function trabajador(){while(cola.length){const f=cola.shift();
+    try{let x=await traer(f.url),p=x&&parseFeed(x,f);
+      if(!p&&f.web){const d=await descubrir(f.web);if(d&&d!==f.url){x=await traer(d);p=x&&parseFeed(x,f);if(p)f.url=d}}
+      if(p){for(const a of p.items)if(!ARTS[a.id]){ARTS[a.id]=a;nuevas++}else{ARTS[a.id].img=ARTS[a.id].img||a.img}f.err=0;f.ok=Date.now()}else{f.err=(f.err||0)+1;fallos.push(f.nombre)}}
+    catch(e){f.err=(f.err||0)+1;fallos.push(f.nombre)}
+    hechas++;pinta()}}
+  await Promise.all([1,2,3,4,5].map(trabajador));
+  S.ult=Date.now();saveArts();actualizando=false;$('bAct').style.opacity=1;
+  pintaEstado();renderAll();
+  if(manual||nuevas)toast(nuevas?nuevas+' noticia'+(nuevas>1?'s':'')+' nueva'+(nuevas>1?'s':''):'No hay nada nuevo');
+  if(fallos.length&&manual)setTimeout(()=>toast('No respondieron: '+fallos.slice(0,3).join(', ')+(fallos.length>3?'…':''),1),2700);
+}
+function pintaEstado(){$('estado').textContent=S.ult?'Actualizado '+haceCuanto(S.ult):''}
+function haceCuanto(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return'ahora';if(m<60)return'hace '+m+' min';const h=Math.round(m/60);if(h<24)return'hace '+h+' h';const d=new Date(t);return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})}
+
+/* ---------- Lista ---------- */
+let catSel='Todas',busq='',limite=60;
+const fuenteDe=id=>S.fuentes.find(f=>f.id===id);
+const categorias=()=>[...new Set(S.fuentes.filter(f=>f.on).map(f=>f.cat||'Otras'))];
+function filtrar(){
+  const q=busq.toLowerCase(),on=new Set(S.fuentes.filter(f=>f.on&&(q||catSel==='Todas'||(f.cat||'Otras')===catSel)).map(f=>f.id));
+  return Object.values(ARTS).filter(a=>on.has(a.f)&&(!q||(a.ti+' '+a.ex).toLowerCase().includes(q))).sort((p,q)=>q.t-p.t)}
+function filaArt(a,enGuard){
+  const f=fuenteDe(a.f)||{nombre:a.fn||''},leido=!enGuard&&S.leidos[a.id];
+  return `<div class="art${leido?' leido':''}" data-id="${a.id}">
+    <div class="tx"><div class="fu">${esc(f.nombre)}<span>· ${haceCuanto(a.t)}</span>${S.guard[a.id]&&!enGuard?'<span class="gd">★</span>':''}</div>
+      <div class="ti">${esc(a.ti)}</div>${a.ex?`<div class="ex">${esc(a.ex)}</div>`:''}</div>
+    ${a.img&&!S.cfg.sinImg?`<img src="${esc(a.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</div>`}
+function renderNot(){
+  const cs=categorias();if(catSel!=='Todas'&&!cs.includes(catSel))catSel='Todas';
+  const noLeidas=c=>{const on=new Set(S.fuentes.filter(f=>f.on&&(c==='Todas'||(f.cat||'Otras')===c)).map(f=>f.id));return Object.values(ARTS).filter(a=>on.has(a.f)&&!S.leidos[a.id]).length};
+  $('cats').innerHTML=cs.length>1?['Todas',...cs].map(c=>{const n=noLeidas(c);return`<button class="chip${c===catSel?' on':''}" data-c="${esc(c)}">${esc(c)}${n?`<i>${n}</i>`:''}</button>`}).join(''):'';
+  let as=filtrar();const total=as.length,nl=as.filter(a=>!S.leidos[a.id]).length;
+  if(S.cfg.soloNo)as=as.filter(a=>!S.leidos[a.id]);
+  $('cuenta').textContent=total?nl+' sin leer de '+total:'';
+  $('todoLeido').style.display=nl?'block':'none';
+  if(!S.fuentes.length){$('lista').innerHTML=`<div class="vacio">Todavía no sigues ninguna fuente.<br><br><button class="pri" onclick="show('vFue')">Elegir fuentes</button></div>`;$('mas').style.display='none';return}
+  $('lista').innerHTML=as.length?as.slice(0,limite).map(a=>filaArt(a)).join(''):`<div class="vacio">${busq?'Nada coincide con «'+esc(busq)+'».':S.cfg.soloNo&&total?'Lo has leído todo. 👌':'No hay noticias. Pulsa ↻ para actualizar.'}</div>`;
+  $('mas').style.display=as.length>limite?'block':'none';
+}
+$('cats').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;catSel=b.dataset.c;limite=60;renderNot();scrollTo(0,0)};
+$('mas').onclick=()=>{limite+=60;renderNot()};
+$('lista').onclick=e=>{const r=e.target.closest('.art');if(r)abrir(r.dataset.id)};
+$('todoLeido').onclick=()=>{const n=Date.now();filtrar().forEach(a=>S.leidos[a.id]=n);save();renderNot();toast('Todo marcado como leído')};
+$('bBus').onclick=()=>{const b=$('buscar');b.classList.toggle('on');if(b.classList.contains('on')){show('vNot');b.focus()}else{b.value='';busq='';renderNot()}};
+$('buscar').oninput=e=>{busq=e.target.value.trim();limite=60;renderNot()};
+$('bAct').onclick=()=>actualizar(true);
+
+/* ---------- Guardados ---------- */
+function renderGua(){
+  const gs=Object.values(S.guard).sort((p,q)=>(q.g||0)-(p.g||0));
+  $('gLista').innerHTML=gs.length?gs.map(a=>filaArt(a,true)).join(''):'<div class="vacio">Aquí aparecerá lo que guardes con ★ para leer más tarde.</div>'}
+$('gLista').onclick=e=>{const r=e.target.closest('.art');if(r)abrir(r.dataset.id)};
+
+/* ---------- Lector ---------- */
+let rdA=null;const lecturas={};
+const IC_G='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+      IC_G2='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
+function pintaGuard(){$('rdGuard').innerHTML=S.guard[rdA.id]?IC_G2:IC_G;$('rdGuard').style.color=S.guard[rdA.id]?'var(--ac)':''}
+function abrir(id){
+  const a=ARTS[id]||S.guard[id];if(!a)return;rdA=a;
+  if(!S.leidos[id]){S.leidos[id]=Date.now();save()}
+  const f=fuenteDe(a.f)||{nombre:a.fn||''};
+  $('rd').innerHTML=`<div class="meta"><b>${esc(f.nombre)}</b> · ${new Date(a.t).toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
+    <h1>${esc(a.ti)}</h1>${a.img?`<img src="${esc(a.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}
+    <div id="rdBody">${a.ex?`<p>${esc(a.ex)}${a.ex.length>=299?'…':''}</p>`:''}</div>
+    <div class="acc"><button class="pri" id="rdLeer">Leer completa aquí</button><button id="rdWeb">Abrir en la web</button></div>
+    <p class="mut small" id="rdNota" style="margin-top:8px"></p>`;
+  $('rdLeer').onclick=()=>leerCompleta(a);$('rdWeb').onclick=()=>window.open(a.l,'_blank','noopener');
+  pintaGuard();$('rdModal').classList.add('on');$('rdSheet').scrollTop=0;document.body.style.overflow='hidden';
+  if(lecturas[a.l])leerCompleta(a);
+}
+function cerrar(){$('rdModal').classList.remove('on');document.body.style.overflow='';rdA=null;renderAll()}
+$('rdClose').onclick=cerrar;$('rdModal').onclick=e=>{if(e.target.id==='rdModal')cerrar()};
+$('rdGuard').onclick=()=>{if(!rdA)return;if(S.guard[rdA.id]){delete S.guard[rdA.id];toast('Quitado de guardados')}else{const f=fuenteDe(rdA.f);S.guard[rdA.id]=Object.assign({},rdA,{g:Date.now(),fn:f?f.nombre:rdA.fn||''});toast('Guardado ★')}save();pintaGuard()};
+$('rdShare').onclick=async()=>{if(!rdA)return;try{if(navigator.share)await navigator.share({title:rdA.ti,url:rdA.l});else{await navigator.clipboard.writeText(rdA.l);toast('Enlace copiado')}}catch(e){}};
+// Modo lectura: pide el texto limpio del artículo
+function md2html(md){
+  const lin=md.replace(/\r/g,'').split(/\n{2,}/),out=[];
+  const inl=s=>esc(s).replace(/!\[[^\]]*\]\(([^)\s]+)[^)]*\)/g,'').replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g,(m,t,u)=>/^https?:/.test(u)?`<a href="${u}" target="_blank" rel="noopener">${t}</a>`:t).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g,'$1<i>$2</i>').replace(/_([^_]+)_/g,'<i>$1</i>');
+  for(let b of lin){b=b.trim();if(!b)continue;
+    const im=/^!\[[^\]]*\]\(([^)\s]+)/.exec(b);if(im&&b.length<400){if(/^https?:/.test(im[1])&&!/logo|icon|avatar|pixel|\.svg/i.test(im[1]))out.push(`<img src="${esc(im[1])}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`);continue}
+    const h=/^(#{1,4})\s+(.*)$/.exec(b);if(h){out.push('<h2>'+inl(h[2])+'</h2>');continue}
+    if(/^(-{3,}|\*{3,}|={3,})$/.test(b))continue;
+    if(/^>/.test(b)){out.push('<blockquote>'+inl(b.replace(/^>\s?/gm,''))+'</blockquote>');continue}
+    if(/^[-*+]\s/.test(b)){const its=b.split(/\n/).map(x=>x.replace(/^[-*+]\s+/,''));if(its.every(x=>/^\[[^\]]*\]\([^)]*\)$/.test(x)))continue;out.push('<p>'+its.map(inl).join('<br>')+'</p>');continue}
+    out.push('<p>'+inl(b).replace(/\n/g,' ')+'</p>')}
+  return out.join('')}
+async function leerCompleta(a){
+  const btn=$('rdLeer');if(btn){btn.disabled=true;btn.textContent='Cargando…'}
+  let md=lecturas[a.l];
+  if(!md){let tx=null;
+    try{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);const r=await fetch('https://r.jina.ai/'+a.l,{signal:c.signal});clearTimeout(t);if(r.ok)tx=await r.text()}catch(e){}
+    if(!tx)tx=await traer('https://r.jina.ai/'+a.l,15000);
+    if(tx){const i=tx.indexOf('Markdown Content:');md=(i>=0?tx.slice(i+17):tx).trim();if(md.length<300)md=null}
+    if(md)lecturas[a.l]=md}
+  if(!rdA||rdA.l!==a.l)return;
+  if(md){$('rdBody').innerHTML=md2html(md);if(btn)btn.parentNode.querySelector('#rdLeer').remove();$('rdNota').textContent='Versión de lectura. Si falta algo, ábrela en la web.'}
+  else{if(btn){btn.disabled=false;btn.textContent='Leer completa aquí'}$('rdNota').textContent='Este periódico no deja leerla fuera de su web (o es de pago). Pulsa «Abrir en la web».'}
+}
+
+/* ---------- Fuentes ---------- */
+function renderFue(){
+  const cats=[...new Set(S.fuentes.map(f=>f.cat||'Otras'))];
+  $('misFuentes').innerHTML=`<h2>Mis fuentes</h2>`+(S.fuentes.length?cats.map(c=>`<h3 class="cat-h mt">${esc(c)}</h3>`+S.fuentes.filter(f=>(f.cat||'Otras')===c).map(f=>`
+    <div class="fu-it" data-id="${f.id}"><div class="tx"><b>${esc(f.nombre)}</b><span class="${f.err>=2?'err':''}">${f.err>=2?'No responde desde hace '+f.err+' intentos':f.ok?'Última lectura '+haceCuanto(f.ok):esc(f.url)}</span></div>
+      <button class="sm fit fEd">Editar</button>
+      <label class="sw"><input type="checkbox" class="fOn" ${f.on?'checked':''}><span></span></label></div>`).join('')).join(''):'<p class="mut small" style="margin:8px 0 0">Aún no tienes fuentes. Elige del catálogo o añade la tuya.</p>');
+  $('catList').innerHTML=[...new Set([...CATALOGO.map(c=>c[0]),...cats])].map(c=>`<option value="${esc(c)}">`).join('');
+  $('catCard').style.order=S.fuentes.length?'':'-1';$('misFuentes').style.display=S.fuentes.length?'':'none';
+  const ya=new Set(S.fuentes.map(f=>f.nombre));
+  const ccs=[...new Set(CATALOGO.map(c=>c[0]))];
+  $('catalogo').innerHTML=ccs.map(c=>`<h3 class="cat-h">${esc(c)}</h3>`+CATALOGO.map((x,i)=>[x,i]).filter(([x])=>x[0]===c).map(([x,i])=>`
+    <label class="ck"><input type="checkbox" data-i="${i}" ${ya.has(x[1])?'checked disabled':''}><div><b>${esc(x[1])}</b><span>${ya.has(x[1])?'Ya la sigues':esc(x[3].replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''))}</span></div></label>`).join('')).join('');
+}
+$('misFuentes').onchange=e=>{if(!e.target.classList.contains('fOn'))return;const f=fuenteDe(e.target.closest('.fu-it').dataset.id);f.on=e.target.checked;save();renderNot()};
+$('misFuentes').onclick=e=>{if(!e.target.classList.contains('fEd'))return;const f=fuenteDe(e.target.closest('.fu-it').dataset.id);
+  const op=prompt('«'+f.nombre+'»\n\nEscribe un nombre nuevo, o:\n· «categoría: Nombre» para moverla\n· «borrar» para dejar de seguirla',f.nombre);
+  if(op==null)return;const v=op.trim();
+  if(/^borrar$/i.test(v)){if(!confirm('¿Dejar de seguir '+f.nombre+'?'))return;S.fuentes=S.fuentes.filter(x=>x!==f);for(const a of Object.values(ARTS))if(a.f===f.id)delete ARTS[a.id];saveArts();toast('Fuente borrada')}
+  else if(/^categor[ií]a\s*:/i.test(v)){f.cat=v.replace(/^categor[ií]a\s*:\s*/i,'').trim()||'Otras';save()}
+  else if(v){f.nombre=v;save()}
+  renderAll()};
+$('nAdd').onclick=async()=>{
+  let u=$('nUrl').value.trim();if(!u)return toast('Pega una dirección',1);if(!/^https?:/.test(u))u='https://'+u;
+  const btn=$('nAdd');btn.disabled=true;btn.textContent='Buscando el RSS…';
+  const r=await probarFeed(u,u);btn.disabled=false;btn.textContent='Añadir';
+  if(!r)return toast('No encuentro noticias en esa dirección',1);
+  if(S.fuentes.some(f=>f.url===r.url))return toast('Ya sigues esa fuente',1);
+  let nombre=(r.titulo||new URL(u).hostname.replace(/^www\./,'')).replace(/\s*[-|–:].*$/,'').trim().slice(0,40)||new URL(u).hostname;
+  S.fuentes.push({id:nid('f'),nombre,url:r.url,web:u,cat:$('nCat').value.trim()||'Otras',on:true});
+  $('nUrl').value='';save();renderAll();toast(nombre+' añadida');actualizar(false)};
+$('catAdd').onclick=()=>{
+  const sel=[...document.querySelectorAll('#catalogo input:checked:not(:disabled)')].map(x=>CATALOGO[+x.dataset.i]);
+  if(!sel.length)return toast('Marca alguna',1);
+  for(const [cat,nombre,url,web] of sel)S.fuentes.push({id:nid('f'),nombre,url:url||'',web,cat,on:true});
+  save();renderAll();toast(sel.length+' fuente'+(sel.length>1?'s':'')+' añadida'+(sel.length>1?'s':''));show('vNot');actualizar(false)};
+
+/* ---------- Ajustes ---------- */
+function renderAju(){$('soloNo').checked=!!S.cfg.soloNo;$('sinImg').checked=!!S.cfg.sinImg;$('dias').value=String(S.cfg.dias);$('verTxt').textContent=APP_VER}
+$('soloNo').onchange=e=>{S.cfg.soloNo=e.target.checked;save()};
+$('sinImg').onchange=e=>{S.cfg.sinImg=e.target.checked;save()};
+$('dias').onchange=e=>{S.cfg.dias=+e.target.value;saveArts()};
+$('bkExport').onclick=async()=>{
+  const blob=new Blob([JSON.stringify({app:'noticias',version:1,datos:{fuentes:S.fuentes,guard:S.guard,cfg:S.cfg}},null,1)],{type:'application/json'});
+  const nombre='noticias-'+new Date().toISOString().slice(0,10)+'.json',file=new File([blob],nombre,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombre});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$('bkImport').onclick=()=>$('bkFile').click();
+$('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text()),d=j.datos||j;if(!Array.isArray(d.fuentes))throw 0;
+    if(!confirm('Se sustituirán tus fuentes y guardados por los de la copia. ¿Seguir?'))return;
+    S.fuentes=d.fuentes;S.guard=d.guard||{};S.cfg=Object.assign(S.cfg,d.cfg||{});save();renderAll();toast('Copia restaurada');actualizar(false)}
+  catch(err){toast('Ese archivo no es una copia de Noticias',1)}};
+$('resetAll').onclick=()=>{if(!confirm('¿Borrar fuentes, guardados y noticias de este móvil?'))return;localStorage.removeItem(KEY);localStorage.removeItem(KEYA);location.reload()};
+$('forzarAct').onclick=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)if(r.scope.includes('/Noticias'))await r.unregister();
+  const ks=await caches.keys();for(const k of ks)if(k.startsWith('noticias-v'))await caches.delete(k)}catch(e){}location.reload()};
+
+/* ---------- Navegación ---------- */
+const TIT={vNot:'Noticias',vGua:'Guardados',vFue:'Fuentes',vAju:'Ajustes'};
+function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id===v));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('tit').textContent=TIT[v];$('bBus').style.display=$('bAct').style.display=v==='vNot'?'flex':'none';
+  if(v!=='vNot'){$('buscar').classList.remove('on')}renderAll();scrollTo(0,0)}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+function renderAll(){
+  if($('vNot').classList.contains('on'))renderNot();
+  if($('vGua').classList.contains('on'))renderGua();
+  if($('vFue').classList.contains('on'))renderFue();
+  if($('vAju').classList.contains('on'))renderAju();
+}
+
+/* ---------- Arranque ---------- */
+load();
+if(!S.fuentes.length)show('vFue');else{renderAll();pintaEstado()}
+if(S.fuentes.length&&Date.now()-S.ult>15*6e4)actualizar(false);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.fuentes.length&&Date.now()-S.ult>15*6e4)actualizar(false);else if(!document.hidden)pintaEstado()});
+setInterval(pintaEstado,6e4);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+</script>
+</body>
+</html>
