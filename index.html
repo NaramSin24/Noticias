@@ -214,7 +214,7 @@ nav button.on{color:var(--ac)}
 <div id="toast"></div>
 
 <script>
-const APP_VER='2 · 7 dic 2026';
+const APP_VER='3 · 7 dic 2026';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
@@ -276,7 +276,7 @@ const PROX=[
 ];
 async function viaProxy(i,u,ms,señal){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);if(señal)señal.addEventListener('abort',()=>c.abort());
-  try{const [,mk,ext]=PROX[i];const r=await fetch(mk(u),{signal:c.signal});if(!r.ok)throw 0;const tx=ext?await ext(r):await r.text();if(!tx||tx.length<40)throw 0;return tx}finally{clearTimeout(t)}}
+  try{const [,mk,ext]=PROX[i];const r=await fetch(mk(u),{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);const tx=ext?await ext(r):await r.text();if(!tx||tx.length<40)throw 0;return tx}finally{clearTimeout(t)}}
 async function traer(u,ms=12000){
   const corta=new AbortController();
   try{const tx=await Promise.any(PROX.map((_,i)=>viaProxy(i,u,ms,corta.signal)));corta.abort();return tx}catch(e){return null}}
@@ -504,12 +504,12 @@ $('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 $('resetAll').onclick=()=>{if(!confirm('¿Borrar fuentes, guardados y noticias de este móvil?'))return;localStorage.removeItem(KEY);localStorage.removeItem(KEYA);location.reload()};
 $('diag').onclick=async()=>{
   const u='https://www.eldiario.es/rss/',res=$('diagRes');res.innerHTML='Probando…';
-  const lin=[];const pinta=()=>res.innerHTML=lin.join('<br>');
+  const lin=[];const pinta=fin=>res.innerHTML=lin.join('<br>')+(fin?'':'<br><span class="mut">Probando… espera hasta que ponga «Terminado»</span>');
   await Promise.all(PROX.map(async([n],i)=>{const t0=Date.now();let ok=false,info='';
-    try{const tx=await viaProxy(i,u,12000);const p=parseFeed(tx,{id:'t'});ok=!!p;info=p?p.items.length+' noticias':'respuesta rara: '+esc(tx.slice(0,60))}catch(e){info=e&&e.name==='AbortError'?'no contesta':'falla'}
+    try{const tx=await viaProxy(i,u,12000);const p=parseFeed(tx,{id:'t'});ok=!!p;info=p?p.items.length+' noticias':'respuesta rara: '+esc(tx.slice(0,60))}catch(e){info=e&&e.name==='AbortError'?'no contesta en 12 s':e&&e.message&&/HTTP/.test(e.message)?'falla ('+e.message+')':'falla (bloqueado)'}
     lin.push((ok?'✅ ':'❌ ')+n+' · '+info+' · '+(Date.now()-t0)+' ms');pinta()}));
   const t0=Date.now(),j=await viaRss2json(u);lin.push((j?'✅ ':'❌ ')+'rss2json · '+(j?j.items.length+' noticias':'falla')+' · '+(Date.now()-t0)+' ms');
-  lin.push('<span class="mut">Fuentes: '+S.fuentes.length+' · con error: '+S.fuentes.filter(f=>f.err).map(f=>esc(f.nombre)).join(', ')+'</span>');pinta()};
+  lin.push('<span class="mut">Fuentes: '+S.fuentes.length+' · noticias guardadas: '+Object.keys(ARTS).length+' · con error: '+(S.fuentes.filter(f=>f.err).map(f=>esc(f.nombre)).join(', ')||'ninguna')+'</span>','<b>Terminado</b>');pinta(1)};
 $('forzarAct').onclick=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)if(r.scope.includes('/Noticias'))await r.unregister();
   const ks=await caches.keys();for(const k of ks)if(k.startsWith('noticias-v'))await caches.delete(k)}catch(e){}location.reload()};
 
